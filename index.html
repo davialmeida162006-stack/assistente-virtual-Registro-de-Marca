@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente Jurídico Virtual - Registro de Marca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfaf6; /* A warm, off-white background */
+        }
+        .chat-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-container::-webkit-scrollbar-thumb {
+            background-color: #d4b977; 
+            border-radius: 3px;
+        }
+        .brand-brown {
+             background-color: #5a3a22; /* Rich brown from logo */
+        }
+        .brand-gold {
+            color: #d4b977; /* Tan/gold from logo */
+        }
+        .user-bubble {
+            background-color: #5a3a22;
+        }
+        .action-button {
+            border-color: #5a3a22;
+            color: #5a3a22;
+        }
+        .action-button:hover {
+            background-color: #5a3a22;
+            color: white;
+        }
+        #gemini-submit-btn {
+            background-color: #5a3a22;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-lg mx-4 bg-white rounded-2xl shadow-2xl flex flex-col h-[90vh] max-h-[700px] overflow-hidden border border-slate-200">
+        <!-- Cabeçalho -->
+        <div class="brand-brown text-white p-4 flex items-center shadow-lg">
+            <div class="w-16 h-16 rounded-full mr-4 border-2 border-[#d4b977] flex items-center justify-center bg-white/10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#d4b977" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scale"><path d="m16 16 3-8 3 8c-2 1-4 1-6 0"/><path d="m2 16 3-8 3 8c-2 1-4 1-6 0"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h18"/></svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold brand-gold" style="font-family: 'Times New Roman', serif;">Assistente Jurídico</h1>
+                <p class="text-sm text-slate-300 flex items-center"><span class="w-2 h-2 bg-green-400 rounded-full mr-2"></span>Online</p>
+            </div>
+        </div>
+
+        <!-- Área de Chat -->
+        <div id="chat-container" class="flex-1 p-6 overflow-y-auto chat-container" style="background-color: #fdfaf6;">
+            <!-- As mensagens do chat serão inseridas aqui -->
+        </div>
+
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="px-6 pb-2 hidden" style="background-color: #fdfaf6;">
+            <div class="flex items-center space-x-2">
+                <div class="w-2 h-2 bg-slate-500 rounded-full animate-pulse"></div>
+                <div class="w-2 h-2 bg-slate-500 rounded-full animate-pulse" style="animation-delay: 0.2s;"></div>
+                <div class="w-2 h-2 bg-slate-500 rounded-full animate-pulse" style="animation-delay: 0.4s;"></div>
+            </div>
+        </div>
+
+        <!-- Opções do Usuário -->
+        <div id="options-container" class="p-4 border-t border-slate-200 bg-white">
+            <!-- Os botões de opção serão inseridos aqui -->
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const optionsContainer = document.getElementById('options-container');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        const whatsappNumber = '5581998180330'; 
+        const whatsappMessage = encodeURIComponent('Olá! Vim pelo site e gostaria de contratar o serviço de registro de marca.');
+        const whatsappLink = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
+
+        const conversationFlow = {
+            start: {
+                aiMessage: "Olá! Sou sua assistente virtual para registro de marcas. Para começarmos, você já sabe por que é tão importante proteger o nome do seu negócio?",
+                options: [
+                    { text: "Sim, já entendo a importância", next: "specialized_work" },
+                    { text: "Não, gostaria de saber mais", next: "explain_importance" }
+                ]
+            },
+            explain_importance: {
+                aiMessage: "Registrar sua marca garante o direito de uso exclusivo em todo o Brasil. Isso impede que concorrentes usem um nome parecido, protege sua reputação e transforma sua marca em um patrimônio que pode ser vendido ou licenciado.",
+                options: [
+                    { text: "Entendi. E que problemas evito?", next: "real_problems" }
+                ]
+            },
+            real_problems: {
+                aiMessage: "Você evita problemas sérios! Já vimos clientes que, por não terem registro, foram obrigados a mudar de nome após anos de mercado, perderam perfis em redes sociais e até tiveram que pagar indenização por uso indevido de marca que já tinha dono. É um risco enorme.",
+                options: [
+                    { text: "Nossa, é muito sério. Entendi.", next: "specialized_work" }
+                ]
+            },
+            specialized_work: {
+                aiMessage: "Exato. E contar com um trabalho especializado faz toda a diferença. Cuidamos dos detalhes técnicos, aceleramos a concessão e garantimos uma defesa robusta caso alguém tente se opor à sua marca. Isso traz muito mais segurança. \n\nPosso ajudar com algo mais antes de falarmos de valores?",
+                options: [
+                    { text: "✨ Sugerir nomes para minha marca", next: "creative_naming_prompt" },
+                    { text: "✨ Gerar slogans para minha marca", next: "creative_slogan_prompt" },
+                    { text: "Não, obrigado. Vamos aos valores.", next: "ask_entity_type" }
+                ]
+            },
+            creative_naming_prompt: {
+                aiMessage: "Excelente ideia! Um bom nome é o primeiro passo. Por favor, descreva seu negócio ou produto em poucas palavras. (Ex: 'cafeteria com doces artesanais' ou 'aplicativo de entregas rápidas')",
+                action: 'show_name_input'
+            },
+            creative_slogan_prompt: {
+                aiMessage: "Ótima escolha! Um slogan marcante ajuda a fixar sua marca na mente do cliente. Por favor, me diga o nome da sua marca e, se quiser, uma breve descrição do seu negócio.",
+                action: 'show_slogan_input'
+            },
+            ask_entity_type: {
+                aiMessage: "Claro! Para eu te passar os valores certinhos, preciso saber: o registro da marca será feito em nome de uma pessoa física (CPF) ou de uma empresa (CNPJ)?",
+                options: [
+                    { text: "Pessoa Física (CPF)", next: "show_fees_cpf" },
+                    { text: "Empresa (CNPJ)", next: "ask_cnpj_type" }
+                ]
+            },
+            ask_cnpj_type: {
+                aiMessage: "Entendido. E qual o porte da sua empresa? Isso é importante porque o INPI oferece descontos nas taxas.",
+                options: [
+                    { text: "MEI, ME ou EPP", next: "show_fees_mei" },
+                    { text: "Outro tipo (Ltda, S/A, etc.)", next: "show_fees_geral" }
+                ]
+            },
+            show_fees_cpf: {
+                aiMessage: "Perfeito. Para Pessoas Físicas, o INPI concede um desconto. A taxa para o depósito do pedido é de R$ 440,00 que já inclui a taxa de registro do decênio. Nós cuidamos da emissão dessa e de todas as outras guias para você.",
+                options: [
+                    { text: "Ok. E o valor do serviço de vocês?", next: "service_details" }
+                ]
+            },
+            show_fees_mei: {
+                aiMessage: "Ótimo! Para MEI, Microempresa (ME) ou Empresa de Pequeno Porte (EPP), o INPI concede um desconto. A taxa do INPI para o depósito do pedido é de R$ 440,00 que já inclui a taxa de registro do decênio",
+                options: [
+                    { text: "Entendi. E o serviço do escritório?", next: "service_details" }
+                ]
+            },
+            show_fees_geral: {
+                aiMessage: "Certo. Para empresas de outros portes, a taxa INPI para o depósito do pedido é de R$ 460,00. Cuidamos de toda a burocracia para você.",
+                options: [
+                    { text: "Ok. E o valor do serviço?", next: "service_details" }
+                ]
+            },
+            service_details: {
+                aiMessage: "Nosso serviço completo, que abrange toda a análise, protocolo e acompanhamento do processo até a concessão, tem o investimento de R$ 2.000,00. Após o registro, oferecemos serviços complementares como a vigilância passiva anual da sua marca por R$ 600,00 para garantir sua proteção contínua.",
+                options: [
+                    { text: "Ótimo. E os documentos necessários?", next: "required_documents" }
+                ]
+            },
+            required_documents: {
+                aiMessage: "Para iniciarmos, a documentação é bem simples. Precisaremos de RG e CPF (ou CNH) e um comprovante de residência para pessoa física, ou os documentos do CNPJ e comprovante de endereço da atividade para empresa. Além disso, enviaremos uma procuração para assinatura diretamente no seu WhatsApp.",
+                options: [
+                    { text: "Entendido. Quero contratar.", next: "confirm_hiring" }
+                ]
+            },
+            confirm_hiring: {
+                aiMessage: "Perfeito! Fico feliz em ajudar a proteger o ativo mais valioso do seu negócio. Para darmos o próximo passo e falarmos com um de nossos especialistas, clique no botão abaixo e você será direcionado para o nosso WhatsApp.",
+                options: [
+                    { text: "Falar com Especialista no WhatsApp", action: "whatsapp" }
+                ]
+            }
+        };
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            const bubbleDiv = document.createElement('div');
+            
+            messageDiv.classList.add('mb-4', 'flex');
+            bubbleDiv.classList.add('py-2', 'px-4', 'rounded-2xl', 'max-w-xs', 'md:max-w-md', 'shadow-sm', 'whitespace-pre-wrap');
+
+            if (sender === 'ai') {
+                messageDiv.classList.add('justify-start');
+                bubbleDiv.classList.add('bg-slate-200', 'text-gray-800', 'rounded-bl-none');
+            } else {
+                messageDiv.classList.add('justify-end');
+                bubbleDiv.classList.add('user-bubble', 'text-white', 'rounded-br-none');
+            }
+            
+            bubbleDiv.textContent = text;
+            messageDiv.appendChild(bubbleDiv);
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        async function callGeminiAPI(systemPrompt, userQuery) {
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                };
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error(`API Error: ${response.status}`);
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    return candidate.content.parts[0].text;
+                }
+                return null;
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                return null;
+            }
+        }
+
+        async function handleGeminiSubmit(inputType) {
+            const input = document.getElementById('gemini-input');
+            const description = input.value.trim();
+            if (!description) return;
+
+            addMessage(description, 'user');
+            optionsContainer.innerHTML = '';
+            typingIndicator.classList.remove('hidden');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            let systemPrompt, userQuery, successMessage;
+
+            if (inputType === 'name') {
+                systemPrompt = "Você é um especialista em branding. Sua tarefa é gerar 5 sugestões de nomes criativos e profissionais para uma marca, com base na descrição fornecida. Os nomes devem ser curtos e fáceis de lembrar. Apresente os nomes em uma lista numerada, sem nenhuma introdução ou conclusão.";
+                userQuery = `Gere 5 nomes de marca para: ${description}`;
+                successMessage = "✨ Aqui estão algumas sugestões de nomes geradas por IA para você:\n\n";
+            } else { // slogan
+                systemPrompt = "Você é um redator publicitário sênior, especialista em criar slogans memoráveis. Sua tarefa é gerar 5 sugestões de slogans criativos e impactantes para uma marca, com base no nome e na descrição fornecida. Apresente os slogans em uma lista numerada, sem nenhuma introdução ou conclusão.";
+                userQuery = `Gere 5 slogans para: ${description}`;
+                successMessage = "✨ Ótimas ideias! Aqui estão alguns slogans criados pela IA:\n\n";
+            }
+
+            const generatedText = await callGeminiAPI(systemPrompt, userQuery);
+            typingIndicator.classList.add('hidden');
+
+            if (generatedText) {
+                addMessage(successMessage + generatedText, 'ai');
+            } else {
+                addMessage("Desculpe, houve um problema ao conectar com a IA. Vamos continuar com os valores.", 'ai');
+            }
+            
+            setTimeout(() => {
+                typingIndicator.classList.remove('hidden');
+            }, 1000);
+
+            setTimeout(() => {
+                typingIndicator.classList.add('hidden');
+                const nextStep = conversationFlow['ask_entity_type'];
+                addMessage(nextStep.aiMessage, 'ai');
+                showOptions(nextStep.options);
+            }, 2500);
+        }
+
+        function showOptions(options, action) {
+            optionsContainer.innerHTML = '';
+            
+            if (action === 'show_name_input' || action === 'show_slogan_input') {
+                const inputContainer = document.createElement('div');
+                inputContainer.className = 'flex space-x-2';
+                const isName = action === 'show_name_input';
+                
+                const placeholder = isName ? "Descreva seu negócio aqui..." : "Nome da marca e descrição...";
+                const btnText = isName ? "Gerar Nomes ✨" : "Gerar Slogans ✨";
+
+                inputContainer.innerHTML = `
+                    <input type="text" id="gemini-input" placeholder="${placeholder}" class="flex-1 p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#5a3a22] focus:outline-none transition">
+                    <button id="gemini-submit-btn" class="p-3 rounded-lg text-white font-semibold hover:bg-opacity-90 transition">${btnText}</button>
+                `;
+                optionsContainer.appendChild(inputContainer);
+                document.getElementById('gemini-submit-btn').onclick = () => handleGeminiSubmit(isName ? 'name' : 'slogan');
+                document.getElementById('gemini-input').focus();
+                return;
+            }
+
+            if(!options) return;
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option.text;
+                button.classList.add('w-full', 'text-left', 'p-3', 'my-1', 'rounded-lg', 'border', 'action-button', 'transition-colors', 'duration-200', 'font-medium');
+                
+                if (option.action === 'whatsapp') {
+                    button.className = 'w-full text-center p-3 my-1 rounded-lg border bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700 flex items-center justify-center space-x-2 shadow-lg hover:shadow-md transform hover:-translate-y-0.5 transition-all duration-200 font-semibold';
+                    button.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16"> <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/> </svg>
+                        <span>${option.text}</span>
+                    `;
+                    button.onclick = () => window.open(whatsappLink, '_blank');
+                } else {
+                     button.onclick = () => handleOptionClick(option);
+                }
+
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleOptionClick(option) {
+            addMessage(option.text, 'user');
+            optionsContainer.innerHTML = '';
+            
+            setTimeout(() => {
+                typingIndicator.classList.remove('hidden');
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }, 500);
+
+            setTimeout(() => {
+                typingIndicator.classList.add('hidden');
+                const nextStep = conversationFlow[option.next];
+                if (nextStep) {
+                    addMessage(nextStep.aiMessage, 'ai');
+                    showOptions(nextStep.options, nextStep.action);
+                }
+            }, 1500 + Math.random() * 500);
+        }
+
+        function startConversation() {
+             setTimeout(() => {
+                typingIndicator.classList.remove('hidden');
+            }, 500);
+
+            setTimeout(() => {
+                typingIndicator.classList.add('hidden');
+                const startNode = conversationFlow.start;
+                addMessage(startNode.aiMessage, 'ai');
+                showOptions(startNode.options);
+            }, 2000);
+        }
+
+        window.onload = startConversation;
+    </script>
+</body>
+</html>
+
